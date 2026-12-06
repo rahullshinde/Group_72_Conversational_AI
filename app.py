@@ -1,18 +1,44 @@
 
-import streamlit as st
-import database
+# app.py
+# Group 72 - Conversational AI
+# Film-Production Location and Permit Coordination Assistant
 
-# Page configuration
+import streamlit as st
+import pandas as pd
+import database
+import backend
+
+from datetime import date, timedelta
+
+
+# =========================================
+# 1. PAGE CONFIGURATION
+# =========================================
+
 st.set_page_config(
     page_title="Film Production Assistant",
     page_icon="🎬",
     layout="wide"
 )
 
-# Initialize database
-database.initialize_database()
 
-# Application title
+# =========================================
+# 2. INITIALIZE DATABASE
+# =========================================
+
+@st.cache_resource
+def initialize_app_database():
+    database.initialize_database()
+    return True
+
+
+initialize_app_database()
+
+
+# =========================================
+# 3. APPLICATION HEADER
+# =========================================
+
 st.title("🎬 Film-Production Location Assistant")
 
 st.write(
@@ -22,26 +48,38 @@ st.write(
 
 st.divider()
 
-# Sidebar
+
+# =========================================
+# 4. SIDEBAR NAVIGATION
+# =========================================
+
 st.sidebar.title("Navigation")
 
-menu = st.sidebar.selectbox(
-    "Choose an option",
+menu = st.sidebar.radio(
+    "Choose a section",
     [
         "Home",
         "View Locations",
-        "Check Permit Status"
+        "Check Permits",
+        "Check Availability",
+        "Create Booking",
+        "Booking History",
+        "Testing & Administration"
     ]
 )
 
-# Home page
+
+# =========================================
+# 5. HOME DASHBOARD
+# =========================================
+
 if menu == "Home":
 
-    st.subheader("Welcome!")
+    st.header("Welcome to Group 72 Assistant")
 
     st.write(
-        "Use this application to explore filming locations "
-        "and check their permit information."
+        "Manage filming locations, permits and "
+        "production bookings through one application."
     )
 
     summary = database.database_summary()
@@ -52,33 +90,54 @@ if menu == "Home":
     col2.metric("Permits", summary["permits"])
     col3.metric("Bookings", summary["bookings"])
 
-# View locations
+    st.info(
+        "Use the navigation menu to explore locations "
+        "and manage filming bookings."
+    )
+
+
+# =========================================
+# 6. VIEW LOCATIONS
+# =========================================
+
 elif menu == "View Locations":
 
-    st.subheader("Available Location Records")
+    st.header("Filming Location Records")
 
     locations = database.get_all_locations()
 
     if locations:
+
+        df = pd.DataFrame(locations)
+
         st.dataframe(
-            locations,
+            df,
             use_container_width=True,
             hide_index=True
         )
+
+        st.caption(
+            f"Total location records: {len(locations)}"
+        )
+
     else:
-        st.info("No location records found.")
+        st.warning("No locations found.")
 
-# Check permit status
-elif menu == "Check Permit Status":
 
-    st.subheader("Permit Status Checker")
+# =========================================
+# 7. CHECK PERMITS
+# =========================================
+
+elif menu == "Check Permits":
+
+    st.header("Permit Status Checker")
 
     location_id = st.text_input(
         "Enter Location ID",
         placeholder="Example: L001"
     )
 
-    if st.button("Check Permit"):
+    if st.button("Check Permit", type="primary"):
 
         if location_id.strip():
 
@@ -88,10 +147,7 @@ elif menu == "Check Permit Status":
 
             if result:
 
-                st.write(
-                    "Location:",
-                    result["location_name"]
-                )
+                st.subheader(result["location_name"])
 
                 status = result["permit_status"]
 
@@ -107,15 +163,343 @@ elif menu == "Check Permit Status":
                 else:
                     st.info("No permit record available.")
 
+                st.write(
+                    "Valid from:",
+                    result["valid_from"]
+                )
+
+                st.write(
+                    "Valid until:",
+                    result["valid_to"]
+                )
+
             else:
                 st.error("Location ID not found.")
 
         else:
             st.warning("Please enter a Location ID.")
 
+
+# =========================================
+# 8. CHECK AVAILABILITY
+# =========================================
+
+elif menu == "Check Availability":
+
+    st.header("Filming Location Availability")
+
+    location_id = st.text_input(
+        "Location ID",
+        placeholder="Example: L001",
+        key="availability_location"
+    )
+
+    shoot_date = st.date_input(
+        "Select filming date",
+        value=date.today() + timedelta(days=7),
+        min_value=date.today(),
+        key="availability_date"
+    )
+
+    if st.button("Check Availability", type="primary"):
+
+        result = backend.check_availability(
+            location_id.strip().upper(),
+            shoot_date.isoformat()
+        )
+
+        if result["success"]:
+            st.success(result["message"])
+        else:
+            st.error(result["message"])
+
+
+# =========================================
+# 9. CREATE BOOKING
+# =========================================
+
+elif menu == "Create Booking":
+
+    st.header("Create Filming Booking")
+
+    st.write(
+        "A booking will only be created if the location "
+        "is available and its filming permit is approved."
+    )
+
+    with st.form("booking_form"):
+
+        location_id = st.text_input(
+            "Location ID",
+            placeholder="Example: L001"
+        )
+
+        shoot_date = st.date_input(
+            "Filming date",
+            value=date.today() + timedelta(days=7),
+            min_value=date.today()
+        )
+
+        submit = st.form_submit_button(
+            "Validate and Create Booking",
+            type="primary"
+        )
+
+    if submit:
+
+        if not location_id.strip():
+
+            st.warning("Please enter a Location ID.")
+
+        else:
+
+            location_id = location_id.strip().upper()
+
+            # Validate location restrictions
+            restriction = backend.check_restrictions(
+                location_id
+            )
+
+            if not restriction["success"]:
+
+                st.error(restriction["message"])
+
+            else:
+
+                # Check permit
+                permit = backend.validate_permit(
+                    location_id,
+                    shoot_date.isoformat()
+                )
+
+                # Check availability
+                availability = backend.check_availability(
+                    location_id,
+                    shoot_date.isoformat()
+                )
+
+                if not permit["success"]:
+
+                    st.error(permit["message"])
+
+                elif not availability["success"]:
+
+                    st.error(availability["message"])
+
+                else:
+
+                    st.info(
+                        "Location: "
+                        + restriction["location"]
+                    )
+
+                    st.write(
+                        "Restrictions: "
+                        + restriction["restrictions"]
+                    )
+
+                    result = backend.create_booking(
+                        location_id,
+                        shoot_date.isoformat()
+                    )
+
+                    if result["success"]:
+
+                        st.success(result["message"])
+
+                        st.write(
+                            "Booking ID:",
+                            result["booking_id"]
+                        )
+
+                    else:
+                        st.error(result["message"])
+
+
+# =========================================
+# 10. BOOKING HISTORY
+# =========================================
+
+elif menu == "Booking History":
+
+    st.header("Filming Booking History")
+
+    location_filter = st.text_input(
+        "Filter by Location ID (optional)",
+        placeholder="Leave blank to show all bookings"
+    )
+
+    if location_filter.strip():
+
+        bookings = backend.get_booking_history(
+            location_filter.strip().upper()
+        )
+
+    else:
+
+        bookings = backend.get_booking_history()
+
+    if bookings:
+
+        df = pd.DataFrame(bookings)
+
+        st.dataframe(
+            df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.caption(
+            f"Total bookings: {len(bookings)}"
+        )
+
+    else:
+
+        st.info("No bookings found.")
+
+
+# =========================================
+# 11. TESTING AND ADMINISTRATION
+# =========================================
+
+elif menu == "Testing & Administration":
+
+    st.header("System Testing Dashboard")
+
+    st.write(
+        "Execute predefined functional tests to verify "
+        "the database and backend operations."
+    )
+
+    if st.button("Run All Functional Tests", type="primary"):
+
+        test_results = []
+
+        # Test 1: Valid location
+        result = database.get_location("L001")
+
+        test_results.append({
+            "Test": "Valid location lookup",
+            "Expected": "Location found",
+            "Actual": "Location found" if result else "Not found",
+            "Status": "PASS" if result else "FAIL"
+        })
+
+        # Test 2: Invalid location
+        result = database.get_location("L999")
+
+        test_results.append({
+            "Test": "Invalid location lookup",
+            "Expected": "Not found",
+            "Actual": "Not found" if result is None else "Found",
+            "Status": "PASS" if result is None else "FAIL"
+        })
+
+        # Test 3: Approved permit
+        result = backend.validate_permit(
+            "L001", "2027-01-16"
+        )
+
+        test_results.append({
+            "Test": "Approved permit validation",
+            "Expected": "Approved",
+            "Actual": result["message"],
+            "Status": "PASS" if result["success"] else "FAIL"
+        })
+
+        # Test 4: Pending permit
+        result = backend.validate_permit(
+            "L002", "2027-01-16"
+        )
+
+        test_results.append({
+            "Test": "Pending permit rejection",
+            "Expected": "Booking blocked",
+            "Actual": result["message"],
+            "Status": "PASS" if not result["success"] else "FAIL"
+        })
+
+        # Test 5: Rejected permit
+        result = backend.validate_permit(
+            "L004", "2027-01-16"
+        )
+
+        test_results.append({
+            "Test": "Rejected permit validation",
+            "Expected": "Booking blocked",
+            "Actual": result["message"],
+            "Status": "PASS" if not result["success"] else "FAIL"
+        })
+
+        # Test 6: Already booked date
+        result = backend.check_availability(
+            "L001", "2027-01-15"
+        )
+
+        test_results.append({
+            "Test": "Duplicate date availability",
+            "Expected": "Unavailable",
+            "Actual": result["message"],
+            "Status": "PASS" if not result["success"] else "FAIL"
+        })
+
+        # Test 7: Invalid date
+        result = backend.check_availability(
+            "L001", "invalid-date"
+        )
+
+        test_results.append({
+            "Test": "Invalid date handling",
+            "Expected": "Graceful error",
+            "Actual": result["message"],
+            "Status": "PASS" if not result["success"] else "FAIL"
+        })
+
+        # Display results
+        df = pd.DataFrame(test_results)
+
+        st.subheader("Functional Test Results")
+
+        st.dataframe(
+            df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        passed = sum(
+            1 for test in test_results
+            if test["Status"] == "PASS"
+        )
+
+        failed = len(test_results) - passed
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Total Tests", len(test_results))
+        col2.metric("Passed", passed)
+        col3.metric("Failed", failed)
+
+        if failed == 0:
+            st.success("All functional tests passed!")
+
+        else:
+            st.error(
+                "Some tests failed. Review the results above."
+            )
+
+    st.divider()
+
+    st.subheader("Database Information")
+
+    st.json(database.database_summary())
+
+
+# =========================================
+# 12. FOOTER
+# =========================================
+
 st.divider()
 
 st.caption(
     "BITS Pilani WILP | AIMLCZG521 | Group 72"
 )
-
