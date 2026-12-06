@@ -7,6 +7,7 @@ import streamlit as st
 import pandas as pd
 import database
 import backend
+import nlp_engine
 
 from datetime import date, timedelta
 
@@ -64,6 +65,7 @@ menu = st.sidebar.radio(
         "Check Availability",
         "Create Booking",
         "Booking History",
+        "AI Chatbot",
         "Testing & Administration"
     ]
 )
@@ -359,7 +361,83 @@ elif menu == "Booking History":
 
 
 # =========================================
-# 11. TESTING AND ADMINISTRATION
+# 11. AI CHATBOT
+# =========================================
+
+elif menu == "AI Chatbot":
+
+    st.header("💬 Film Production AI Chatbot")
+
+    st.write(
+        "Ask questions about filming locations, "
+        "permits, availability, restrictions and bookings."
+    )
+
+    # Initialize conversation history
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = []
+
+    # Clear conversation
+    if st.button("Clear Conversation"):
+
+        st.session_state.chat_history = []
+        st.rerun()
+
+    st.divider()
+
+    # Display previous messages
+    for message in st.session_state.chat_history:
+
+        with st.chat_message(message["role"]):
+
+            st.write(message["content"])
+
+            if message.get("data"):
+
+                data = message["data"]
+
+                if isinstance(data, list) and data:
+                    st.dataframe(
+                        pd.DataFrame(data),
+                        use_container_width=True,
+                        hide_index=True
+                    )
+
+                elif isinstance(data, dict):
+                    st.json(data)
+
+    # User input
+    user_input = st.chat_input(
+        "Ask about locations, permits or bookings..."
+    )
+
+    if user_input:
+
+        # Display user message
+        st.session_state.chat_history.append({
+            "role": "user",
+            "content": user_input
+        })
+
+        # Process the request
+        result = nlp_engine.process_message(user_input)
+
+        # Display intent for transparency
+        response = (
+            result["response"]
+            + f"\n\nDetected intent: {result['intent']}"
+        )
+
+        st.session_state.chat_history.append({
+            "role": "assistant",
+            "content": response,
+            "data": result.get("data")
+        })
+
+        st.rerun()
+
+# =========================================
+# 12. TESTING AND ADMINISTRATION
 # =========================================
 
 elif menu == "Testing & Administration":
