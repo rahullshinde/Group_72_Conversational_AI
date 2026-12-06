@@ -1,1 +1,526 @@
 
+# nlp_engine.py
+# Group 72 - Conversational AI
+# Natural Language Understanding and Intent Recognition
+
+import re
+import database
+import backend
+
+from datetime import datetime
+
+
+# =========================================
+# 1. INTENT DEFINITIONS
+# =========================================
+
+INTENTS = {
+    "VIEW_LOCATIONS": [
+        "show locations",
+        "list locations",
+        "available locations",
+        "show all locations",
+        "filming locations"
+    ],
+
+    "CHECK_PERMIT": [
+        "check permit",
+        "permit status",
+        "permit approval",
+        "permit for"
+    ],
+
+    "CHECK_AVAILABILITY": [
+        "check availability",
+        "is available",
+        "is free",
+        "available on",
+        "free on"
+    ],
+
+    "CHECK_RESTRICTIONS": [
+        "restrictions",
+        "rules for",
+        "restrictions for",
+        "rules at"
+    ],
+
+    "CREATE_BOOKING": [
+        "book location",
+        "create booking",
+        "make a booking",
+        "reserve location",
+        "reserve"
+    ],
+
+    "BOOKING_HISTORY": [
+        "booking history",
+        "show bookings",
+        "list bookings",
+        "my bookings"
+    ]
+}
+
+
+# =========================================
+# 2. INTENT RECOGNITION
+# =========================================
+
+def detect_intent(message):
+
+    text = message.lower().strip()
+
+    # Booking intent takes priority over availability
+    # because booking requests may also contain "available".
+
+    if any(word in text for word in [
+        "book", "booking", "reserve", "reservation"
+    ]):
+        if any(word in text for word in [
+            "history", "previous", "past", "show bookings"
+        ]):
+            return "BOOKING_HISTORY"
+
+        return "CREATE_BOOKING"
+
+    if any(word in text for word in [
+        "permit", "approval"
+    ]):
+        return "CHECK_PERMIT"
+
+    if any(word in text for word in [
+        "restriction", "restrictions", "rules"
+    ]):
+        return "CHECK_RESTRICTIONS"
+
+    if any(word in text for word in [
+        "available", "availability", "free", "booked"
+    ]):
+        return "CHECK_AVAILABILITY"
+
+    if any(word in text for word in [
+        "show", "list", "locations", "location"
+    ]):
+        return "VIEW_LOCATIONS"
+
+    return "UNKNOWN"
+
+
+# =========================================
+# 3. EXTRACT LOCATION ID
+# =========================================
+
+def extract_location_id(message):
+
+    match = re.search(
+        r"\bL\d{3}\b",
+        message.upper()
+    )
+
+    if match:
+        return match.group()
+
+    return None
+
+
+# =========================================
+# 4. EXTRACT CITY
+# =========================================
+
+def extract_city(message):
+
+    cities = [
+        "Bangalore",
+        "Mysore",
+        "Coorg"
+    ]
+
+    text = message.lower()
+
+    for city in cities:
+
+        if city.lower() in text:
+            return city
+
+    return None
+
+
+# =========================================
+# 5. EXTRACT LOCATION TYPE
+# =========================================
+
+def extract_location_type(message):
+
+    location_types = [
+        "Outdoor",
+        "Indoor",
+        "Historical",
+        "Studio",
+        "Industrial",
+        "Garden"
+    ]
+
+    text = message.lower()
+
+    for location_type in location_types:
+
+        if location_type.lower() in text:
+            return location_type
+
+    return None
+
+
+# =========================================
+# 6. EXTRACT LOCATION NAME
+# =========================================
+
+def extract_location_name(message):
+
+    locations = database.get_all_locations()
+
+    text = message.lower()
+
+    for location in locations:
+
+        name = location["location_name"]
+
+        if name.lower() in text:
+            return location["location_id"]
+
+    return None
+
+
+# =========================================
+# 7. EXTRACT DATE
+# =========================================
+
+def extract_date(message):
+
+    text = message.strip()
+
+    # ISO format: 2027-01-20
+
+    iso_match = re.search(
+        r"\b\d{4}-\d{2}-\d{2}\b",
+        text
+    )
+
+    if iso_match:
+
+        try:
+            parsed = datetime.strptime(
+                iso_match.group(),
+                "%Y-%m-%d"
+            )
+
+            return parsed.strftime("%Y-%m-%d")
+
+        except ValueError:
+            return None
+
+    # Formats: 20 January 2027, January 20 2027,
+    # 20 Jan 2027, Jan 20, 2027
+
+    formats = [
+        "%d %B %Y",
+        "%B %d %Y",
+        "%d %b %Y",
+        "%b %d %Y",
+        "%b %d, %Y",
+        "%d %B, %Y"
+    ]
+
+    for fmt in formats:
+
+        try:
+
+            parsed = datetime.strptime(
+                text,
+                fmt
+            )
+
+            return parsed.strftime("%Y-%m-%d")
+
+        except ValueError:
+            continue
+
+    # Search for a date inside a longer sentence
+
+    date_pattern = (
+        r"\b\d{1,2}\s+"
+        r"(?:January|February|March|April|May|June|"
+        r"July|August|September|October|November|December|"
+        r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+        r"\s*,?\s+\d{4}\b"
+    )
+
+    match = re.search(
+        date_pattern,
+        text,
+        re.IGNORECASE
+    )
+
+    if match:
+
+        for fmt in formats:
+
+            try:
+
+                parsed = datetime.strptime(
+                    match.group(),
+                    fmt
+                )
+
+                return parsed.strftime("%Y-%m-%d")
+
+            except ValueError:
+                continue
+
+    return None
+
+
+# =========================================
+# 8. EXTRACT ALL ENTITIES
+# =========================================
+
+def extract_entities(message):
+
+    return {
+        "location_id": (
+            extract_location_id(message)
+            or extract_location_name(message)
+        ),
+        "city": extract_city(message),
+        "location_type": extract_location_type(message),
+        "shoot_date": extract_date(message)
+    }
+
+
+# =========================================
+# 9. FIND LOCATIONS USING FILTERS
+# =========================================
+
+def find_locations(entities):
+
+    locations = database.get_all_locations()
+
+    filtered = []
+
+    for location in locations:
+
+        if (
+            entities["city"]
+            and location["city"].lower()
+            != entities["city"].lower()
+        ):
+            continue
+
+        if (
+            entities["location_type"]
+            and location["location_type"].lower()
+            != entities["location_type"].lower()
+        ):
+            continue
+
+        filtered.append(location)
+
+    return filtered
+
+
+# =========================================
+# 10. PROCESS USER MESSAGE
+# =========================================
+
+def process_message(message):
+
+    intent = detect_intent(message)
+
+    entities = extract_entities(message)
+
+    # -------------------------------------
+    # View locations
+    # -------------------------------------
+
+    if intent == "VIEW_LOCATIONS":
+
+        locations = find_locations(entities)
+
+        if not locations:
+            return {
+                "intent": intent,
+                "response": "No matching filming locations found.",
+                "data": []
+            }
+
+        response = "Here are the matching filming locations:"
+
+        return {
+            "intent": intent,
+            "response": response,
+            "data": locations
+        }
+
+    # -------------------------------------
+    # Check permit
+    # -------------------------------------
+
+    if intent == "CHECK_PERMIT":
+
+        location_id = entities["location_id"]
+
+        if not location_id:
+            return {
+                "intent": intent,
+                "response": "Please provide a location ID or name.",
+                "data": None
+            }
+
+        result = database.get_permit_status(location_id)
+
+        if not result:
+            return {
+                "intent": intent,
+                "response": "Location or permit record not found.",
+                "data": None
+            }
+
+        response = (
+            f"Permit status for {result['location_name']} "
+            f"is {result['permit_status']}."
+        )
+
+        return {
+            "intent": intent,
+            "response": response,
+            "data": result
+        }
+
+    # -------------------------------------
+    # Check restrictions
+    # -------------------------------------
+
+    if intent == "CHECK_RESTRICTIONS":
+
+        location_id = entities["location_id"]
+
+        if not location_id:
+            return {
+                "intent": intent,
+                "response": "Please specify a location ID or name.",
+                "data": None
+            }
+
+        result = backend.check_restrictions(location_id)
+
+        if not result["success"]:
+            return {
+                "intent": intent,
+                "response": result["message"],
+                "data": None
+            }
+
+        return {
+            "intent": intent,
+            "response": (
+                f"Restrictions for {result['location']}: "
+                f"{result['restrictions']}"
+            ),
+            "data": result
+        }
+
+    # -------------------------------------
+    # Check availability
+    # -------------------------------------
+
+    if intent == "CHECK_AVAILABILITY":
+
+        location_id = entities["location_id"]
+        shoot_date = entities["shoot_date"]
+
+        if not location_id or not shoot_date:
+
+            return {
+                "intent": intent,
+                "response": (
+                    "Please provide both a location ID "
+                    "and a filming date. Example: "
+                    "Is L001 available on 20 January 2027?"
+                ),
+                "data": None
+            }
+
+        result = backend.check_availability(
+            location_id,
+            shoot_date
+        )
+
+        return {
+            "intent": intent,
+            "response": result["message"],
+            "data": result
+        }
+
+    # -------------------------------------
+    # Create booking
+    # -------------------------------------
+
+    if intent == "CREATE_BOOKING":
+
+        location_id = entities["location_id"]
+        shoot_date = entities["shoot_date"]
+
+        if not location_id or not shoot_date:
+
+            return {
+                "intent": intent,
+                "response": (
+                    "To create a booking, please provide "
+                    "a location ID or name and a filming date. "
+                    "Example: Book L001 on 20 January 2027."
+                ),
+                "data": None
+            }
+
+        result = backend.create_booking(
+            location_id,
+            shoot_date
+        )
+
+        return {
+            "intent": intent,
+            "response": result["message"],
+            "data": result
+        }
+
+    # -------------------------------------
+    # Booking history
+    # -------------------------------------
+
+    if intent == "BOOKING_HISTORY":
+
+        location_id = entities["location_id"]
+
+        history = backend.get_booking_history(
+            location_id
+        )
+
+        return {
+            "intent": intent,
+            "response": "Here is the booking history.",
+            "data": history
+        }
+
+    # -------------------------------------
+    # Unknown intent
+    # -------------------------------------
+
+    return {
+        "intent": "UNKNOWN",
+        "response": (
+            "Sorry, I could not understand your request. "
+            "You can ask about filming locations, permits, "
+            "availability, restrictions or bookings."
+        ),
+        "data": None
+    }
+
