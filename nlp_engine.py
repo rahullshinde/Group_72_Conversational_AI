@@ -113,6 +113,9 @@ def detect_intent(message):
 
 def extract_location_id(message):
 
+    if not isinstance(message, str) or not message.strip():
+        return None
+
     match = re.search(
         r"\bL\d{3}\b",
         message.upper()
@@ -122,6 +125,7 @@ def extract_location_id(message):
         return match.group()
 
     return None
+
 
 
 # =========================================
@@ -286,6 +290,14 @@ def extract_date(message):
 
 def extract_entities(message):
 
+    if not isinstance(message, str) or not message.strip():
+        return {
+            "location_id": None,
+            "city": None,
+            "location_type": None,
+            "shoot_date": None
+        }
+
     return {
         "location_id": (
             extract_location_id(message)
@@ -295,6 +307,7 @@ def extract_entities(message):
         "location_type": extract_location_type(message),
         "shoot_date": extract_date(message)
     }
+
 
 
 # =========================================
@@ -333,9 +346,15 @@ def find_locations(entities):
 # =========================================
 
 def process_message(message, conversation_memory=None):
-
+    
+    if not isinstance(message, str) or not message.strip():
+        return {
+            "intent": "UNKNOWN",
+            "response": "Please enter a valid message.",
+            "data": None
+        }
+        
     intent = detect_intent(message)
-
     entities = extract_entities(message)
 
     # Retrieve context from previous conversation
