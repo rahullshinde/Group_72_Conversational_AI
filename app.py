@@ -430,7 +430,7 @@ elif menu == "AI Chatbot":
         "Ask about locations, permits or bookings..."
     )
 
-    if user_input:
+    if user_input and user_input.strip():
 
         # Display user message
         st.session_state.chat_history.append({
