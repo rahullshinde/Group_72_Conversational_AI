@@ -438,22 +438,37 @@ elif menu == "AI Chatbot":
             "content": user_input
         })
 
-        # Process the request
-        result = nlp_engine.process_message(user_input)
+    # Extract information from current user message
+    entities = nlp_engine.extract_entities(user_input)
 
-        # Display intent for transparency
-        response = (
-            result["response"]
-            + f"\n\nDetected intent: {result['intent']}"
-        )
+    # Process message using previous conversation context
+    result = nlp_engine.process_message(
+        user_input,
+        st.session_state.conversation_memory
+    )
 
-        st.session_state.chat_history.append({
-            "role": "assistant",
-            "content": response,
-            "data": result.get("data")
-        })
+    # Save current context and results
+    st.session_state.conversation_memory = memory.update_memory(
+        st.session_state.conversation_memory,
+        entities,
+        result["intent"],
+        result
+    )
 
-        st.rerun()
+    # Prepare chatbot response
+    response = (
+        result["response"]
+        + f"\n\nDetected intent: {result['intent']}"
+    )   
+
+    st.session_state.chat_history.append({
+        "role": "assistant",
+        "content": response,
+        "data": result.get("data")
+    })
+
+    st.rerun()
+
 
 # =========================================
 # 12. TESTING AND ADMINISTRATION
