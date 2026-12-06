@@ -8,6 +8,7 @@ import pandas as pd
 import database
 import backend
 import nlp_engine
+import memory
 
 from datetime import date, timedelta
 
@@ -375,13 +376,31 @@ elif menu == "AI Chatbot":
 
     # Initialize conversation history
     if "chat_history" not in st.session_state:
-        st.session_state.chat_history = []
+    st.session_state.chat_history = []
+
+    if "conversation_memory" not in st.session_state:
+        st.session_state.conversation_memory = (
+            memory.initialize_memory()
+        )
 
     # Clear conversation
     if st.button("Clear Conversation"):
-
+        
         st.session_state.chat_history = []
+
+        st.session_state.conversation_memory = (
+            memory.clear_memory()
+        )
+
         st.rerun()
+
+    with st.expander("View Conversation Memory"):
+        
+        st.json(
+            memory.memory_summary(
+                st.session_state.conversation_memory
+            )
+        )
 
     st.divider()
 
