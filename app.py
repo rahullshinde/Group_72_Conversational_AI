@@ -361,8 +361,9 @@ elif menu == "Booking History":
         st.info("No bookings found.")
 
 
+
 # =========================================
-# 11. AI CHATBOT
+# 11. AI CHATBOT WITH CONVERSATION MEMORY
 # =========================================
 
 elif menu == "AI Chatbot":
@@ -374,10 +375,11 @@ elif menu == "AI Chatbot":
         "permits, availability, restrictions and bookings."
     )
 
-    # Initialize conversation history
+    # Initialize chat history
     if "chat_history" not in st.session_state:
         st.session_state.chat_history = []
 
+    # Initialize conversation memory
     if "conversation_memory" not in st.session_state:
         st.session_state.conversation_memory = (
             memory.initialize_memory()
@@ -385,7 +387,7 @@ elif menu == "AI Chatbot":
 
     # Clear conversation
     if st.button("Clear Conversation"):
-        
+
         st.session_state.chat_history = []
 
         st.session_state.conversation_memory = (
@@ -394,81 +396,101 @@ elif menu == "AI Chatbot":
 
         st.rerun()
 
-    with st.expander("View Conversation Memory"):
-        
-        st.json(
-            memory.memory_summary(
-                st.session_state.conversation_memory
-            )
-        )
-
     st.divider()
 
     # Display previous messages
-    for message in st.session_state.chat_history:
+    for msg in st.session_state.chat_history:
 
-        with st.chat_message(message["role"]):
+        with st.chat_message(msg["role"]):
 
-            st.write(message["content"])
+            st.write(msg["content"])
 
-            if message.get("data"):
+            data = msg.get("data")
 
-                data = message["data"]
+            if isinstance(data, list) and data:
 
-                if isinstance(data, list) and data:
-                    st.dataframe(
-                        pd.DataFrame(data),
-                        use_container_width=True,
-                        hide_index=True
-                    )
+                st.dataframe(
+                    pd.DataFrame(data),
+                    use_container_width=True,
+                    hide_index=True
+                )
 
-                elif isinstance(data, dict):
-                    st.json(data)
+            elif isinstance(data, dict) and data:
 
-    # User input
+                st.json(data)
+
+    # Chat input
     user_input = st.chat_input(
         "Ask about locations, permits or bookings..."
     )
 
-    if user_input and user_input.strip():
+    # IMPORTANT:
+    # Process messages ONLY when a new valid message is submitted.
 
-        # Display user message
+    if user_input is not None and user_input.strip():
+
+        user_input = user_input.strip()
+
+        # Save user message
         st.session_state.chat_history.append({
             "role": "user",
-            "content": user_input
+            "content": user_input,
+            "data": None
         })
 
-    # Extract information from current user message
-    entities = nlp_engine.extract_entities(user_input)
+        try:
 
-    # Process message using previous conversation context
-    result = nlp_engine.process_message(
-        user_input,
-        st.session_state.conversation_memory
-    )
+            # Extract current entities
+            entities = nlp_engine.extract_entities(
+                user_input
+            )
 
-    # Save current context and results
-    st.session_state.conversation_memory = memory.update_memory(
-        st.session_state.conversation_memory,
-        entities,
-        result["intent"],
-        result
-    )
+            # Process using previous conversation context
+            result = nlp_engine.process_message(
+                user_input,
+                st.session_state.conversation_memory
+            )
 
-    # Prepare chatbot response
-    response = (
-        result["response"]
-        + f"\n\nDetected intent: {result['intent']}"
-    )   
+            # Update conversation memory
+            st.session_state.conversation_memory = (
+                memory.update_memory(
+                    st.session_state.conversation_memory,
+                    entities,
+                    result["intent"],
+                    result
+                )
+            )
 
-    st.session_state.chat_history.append({
-        "role": "assistant",
-        "content": response,
-        "data": result.get("data")
-    })
+            # Prepare response
+            response = result["response"]
 
-    st.rerun()
+            response += (
+                f"\n\nDetected intent: {result['intent']}"
+            )
 
+            # Save assistant response
+            st.session_state.chat_history.append({
+                "role": "assistant",
+                "content": response,
+                "data": result.get("data")
+            })
+
+        except Exception as error:
+
+            st.session_state.chat_history.append({
+                "role": "assistant",
+                "content": (
+                    "Sorry, something went wrong while "
+                    "processing your request. Please try again."
+                ),
+                "data": None
+            })
+
+            # Show diagnostic details for development
+            st.error(f"Development error: {error}")
+
+        # Rerun ONLY after processing a new message
+        st.rerun()
 
 # =========================================
 # 12. TESTING AND ADMINISTRATION
