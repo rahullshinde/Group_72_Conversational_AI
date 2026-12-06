@@ -6,6 +6,7 @@
 import re
 import database
 import backend
+import memory
 
 from datetime import datetime
 
@@ -331,11 +332,24 @@ def find_locations(entities):
 # 10. PROCESS USER MESSAGE
 # =========================================
 
-def process_message(message):
+def process_message(message, conversation_memory=None):
 
     intent = detect_intent(message)
 
     entities = extract_entities(message)
+
+    # Retrieve context from previous conversation
+    if conversation_memory is not None:
+
+        previous_context = memory.resolve_context(
+            message,
+            conversation_memory
+        )
+
+        for key, value in previous_context.items():
+
+            if value and not entities.get(key):
+                entities[key] = value
 
     # -------------------------------------
     # View locations
@@ -360,39 +374,75 @@ def process_message(message):
             "data": locations
         }
 
+
     # -------------------------------------
-    # Check permit
+    # Check permit - supports multiple locations
     # -------------------------------------
 
     if intent == "CHECK_PERMIT":
 
-        location_id = entities["location_id"]
+        location_ids = entities.get("location_ids", [])
 
-        if not location_id:
+        # Also support a single location
+        if not location_ids and entities.get("location_id"):
+            location_ids = [entities["location_id"]]
+
+        if not location_ids:
             return {
                 "intent": intent,
-                "response": "Please provide a location ID or name.",
+                "response": (
+                    "Please provide a location ID or name."
+                ),
                 "data": None
             }
 
-        result = database.get_permit_status(location_id)
+        permit_results = []
 
-        if not result:
+        for location_id in location_ids:
+
+            result = database.get_permit_status(
+                location_id
+            )
+
+            if result:
+
+                permit_results.append({
+                    "location_id": location_id,
+                    "location_name": result["location_name"],
+                    "permit_status": (
+                        result["permit_status"]
+                        or "No permit record"
+                    )
+                })
+
+        if not permit_results:
             return {
                 "intent": intent,
-                "response": "Location or permit record not found.",
+                "response": "No matching permit records found.",
                 "data": None
             }
 
-        response = (
-            f"Permit status for {result['location_name']} "
-            f"is {result['permit_status']}."
+        approved = [
+            item for item in permit_results
+            if item["permit_status"] == "Approved"
+        ]
+
+        names = ", ".join(
+            item["location_name"] for item in approved
         )
+
+        if approved:
+            response = (
+                f"{len(approved)} location(s) have approved "
+                f"permits: {names}."
+            )
+        else:
+            response = "None of the selected locations have approved permits."
 
         return {
             "intent": intent,
             "response": response,
-            "data": result
+            "data": permit_results
         }
 
     # -------------------------------------
