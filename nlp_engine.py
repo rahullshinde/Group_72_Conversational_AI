@@ -464,38 +464,59 @@ def process_message(message, conversation_memory=None):
             "data": permit_results
         }
 
+
     # -------------------------------------
-    # Check restrictions
+    # Check restrictions - multiple locations
     # -------------------------------------
 
     if intent == "CHECK_RESTRICTIONS":
 
-        location_id = entities["location_id"]
+        location_ids = entities.get("location_ids", [])
 
-        if not location_id:
+        # Support a single location too
+        if not location_ids and entities.get("location_id"):
+            location_ids = [entities["location_id"]]
+
+        if not location_ids:
             return {
                 "intent": intent,
-                "response": "Please specify a location ID or name.",
+                "response": (
+                    "Please specify a location ID or name."
+                ),
                 "data": None
             }
 
-        result = backend.check_restrictions(location_id)
+        restriction_results = []
 
-        if not result["success"]:
+        for location_id in location_ids:
+
+            result = backend.check_restrictions(
+                location_id
+            )
+
+            if result["success"]:
+
+                restriction_results.append({
+                    "location_id": location_id,
+                    "location_name": result["location"],
+                    "restrictions": result["restrictions"]
+                })
+
+        if not restriction_results:
             return {
                 "intent": intent,
-                "response": result["message"],
+                "response": "No matching location records found.",
                 "data": None
             }
+
+        response = "Here are the location restrictions:"
 
         return {
             "intent": intent,
-            "response": (
-                f"Restrictions for {result['location']}: "
-                f"{result['restrictions']}"
-            ),
-            "data": result
+            "response": response,
+            "data": restriction_results
         }
+
 
     # -------------------------------------
     # Check availability
