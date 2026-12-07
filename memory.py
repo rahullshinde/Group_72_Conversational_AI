@@ -18,6 +18,7 @@ def initialize_memory():
         "location_ids": [],
         "last_intent": None,
         "last_locations": [],
+        "pending_booking": None,
         "conversation_turns": 0
     }
 
@@ -71,6 +72,9 @@ def update_memory(memory, entities, intent=None, result=None):
         
     memory["conversation_turns"] += 1
 
+    if "pending_booking" not in memory:
+        memory["pending_booking"] = None
+        
     return memory
 
 
