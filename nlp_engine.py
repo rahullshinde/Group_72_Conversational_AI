@@ -518,37 +518,70 @@ def process_message(message, conversation_memory=None):
         }
 
 
+
     # -------------------------------------
-    # Check availability
+    # Check availability - multiple locations
     # -------------------------------------
 
     if intent == "CHECK_AVAILABILITY":
 
-        location_id = entities["location_id"]
-        shoot_date = entities["shoot_date"]
+        # Get locations from conversation memory
+        location_ids = entities.get("location_ids", [])
 
-        if not location_id or not shoot_date:
+        # Support a single location ID
+        if not location_ids and entities.get("location_id"):
+            location_ids = [entities["location_id"]]
+
+        # Get filming date
+        shoot_date = entities.get("shoot_date")
+
+        if not location_ids or not shoot_date:
 
             return {
                 "intent": intent,
                 "response": (
-                    "Please provide both a location ID "
-                    "and a filming date. Example: "
-                    "Is L001 available on 20 January 2027?"
+                    "Please provide a location and filming date. "
+                    "Example: Which locations are available "
+                    "on 25 January 2027?"
                 ),
                 "data": None
             }
 
-        result = backend.check_availability(
-            location_id,
-            shoot_date
+        availability_results = []
+
+        # Check every location
+        for location_id in location_ids:
+
+            result = backend.check_availability(
+                location_id,
+                shoot_date
+            )
+
+            availability_results.append({
+                "location_id": location_id,
+                **result
+            })
+
+        # Prepare combined response
+        response_lines = []
+
+        for item in availability_results:
+
+            response_lines.append(
+                f"{item['location_id']}: {item['message']}"
+            )
+
+        response = (
+            f"Availability results for {shoot_date}:\n"
+            + "\n".join(response_lines)
         )
 
         return {
             "intent": intent,
-            "response": result["message"],
-            "data": result
+            "response": response,
+            "data": availability_results
         }
+
 
     # -------------------------------------
     # Create booking
