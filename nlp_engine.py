@@ -354,6 +354,60 @@ def process_message(message, conversation_memory=None):
             "data": None
         }
         
+
+    # Check for confirmation or cancellation of a pending booking
+    if conversation_memory is not None:
+    
+        pending_booking = conversation_memory.get("pending_booking")
+    
+        if pending_booking:
+    
+            reply = message.lower().strip().rstrip(".!?")
+    
+            # User confirms the booking
+            if reply in [
+                "yes",
+                "yes please",
+                "yes confirm",
+                "confirm",
+                "confirm booking",
+                "please confirm",
+                "proceed",
+                "proceed with booking"
+            ]:
+    
+                result = backend.create_booking(
+                    pending_booking["location_id"],
+                    pending_booking["shoot_date"]
+                )
+    
+                # Clear pending booking after processing
+                conversation_memory["pending_booking"] = None
+    
+                return {
+                    "intent": "CONFIRM_BOOKING",
+                    "response": result["message"],
+                    "data": result
+                }
+    
+            # User cancels the booking
+            if reply in [
+                "no",
+                "no thanks",
+                "cancel",
+                "cancel booking",
+                "don't book",
+                "do not book"
+            ]:
+    
+                conversation_memory["pending_booking"] = None
+    
+                return {
+                    "intent": "CANCEL_BOOKING",
+                    "response": "Booking request cancelled. No booking was created.",
+                    "data": None
+                }
+    
     intent = detect_intent(message)
     entities = extract_entities(message)
 
@@ -584,16 +638,16 @@ def process_message(message, conversation_memory=None):
 
 
     # -------------------------------------
-    # Create booking
+    # Create booking - requires confirmation
     # -------------------------------------
 
     if intent == "CREATE_BOOKING":
-
+    
         location_id = entities["location_id"]
         shoot_date = entities["shoot_date"]
-
+    
         if not location_id or not shoot_date:
-
+    
             return {
                 "intent": intent,
                 "response": (
@@ -603,17 +657,58 @@ def process_message(message, conversation_memory=None):
                 ),
                 "data": None
             }
-
-        result = backend.create_booking(
+    
+        # Check location availability
+        availability = backend.check_availability(
             location_id,
             shoot_date
         )
-
+    
+        if not availability["success"]:
+    
+            return {
+                "intent": intent,
+                "response": availability["message"],
+                "data": availability
+            }
+    
+        # Check permit approval
+        permit = backend.validate_permit(
+            location_id,
+            shoot_date
+        )
+    
+        if not permit["success"]:
+    
+            return {
+                "intent": intent,
+                "response": permit["message"],
+                "data": permit
+            }
+    
+        # Store booking request without creating booking
+        if conversation_memory is not None:
+    
+            conversation_memory["pending_booking"] = {
+                "location_id": location_id,
+                "shoot_date": shoot_date
+            }
+    
         return {
             "intent": intent,
-            "response": result["message"],
-            "data": result
+            "response": (
+                f"Location {location_id} is available and its permit "
+                f"is valid for {shoot_date}. "
+                "Would you like me to confirm this booking? "
+                "Please reply Yes or No."
+            ),
+            "data": {
+                "location_id": location_id,
+                "shoot_date": shoot_date,
+                "status": "Awaiting confirmation"
+            }
         }
+
 
     # -------------------------------------
     # Booking history
