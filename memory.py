@@ -64,7 +64,11 @@ def update_memory(memory, entities, intent=None, result=None):
             memory["location_ids"] = (
                 memory["last_locations"].copy()
             )
-
+            
+    # Preserve pending booking unless explicitly changed
+    if "pending_booking" not in memory:
+        memory["pending_booking"] = None
+        
     memory["conversation_turns"] += 1
 
     return memory
@@ -84,6 +88,7 @@ def get_memory(memory):
         "location_ids": memory.get("location_ids", []),
         "last_intent": memory.get("last_intent"),
         "last_locations": memory.get("last_locations", []),
+        "pending_booking": memory.get("pending_booking"),
         "conversation_turns": memory.get("conversation_turns", 0)
     }
 
