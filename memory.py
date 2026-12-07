@@ -94,11 +94,11 @@ def get_memory(memory):
 
 def resolve_context(message, memory):
     """
-    Identify references such as:
-    'these', 'them', 'their', 'same location'.
+    Resolve references to previously discussed locations.
+    Supports different natural-language expressions.
     """
 
-    text = message.lower()
+    text = message.lower().strip()
 
     context = get_memory(memory)
 
@@ -110,10 +110,31 @@ def resolve_context(message, memory):
         "location_ids": []
     }
 
-    # Use previously selected city
-    if any(word in text for word in [
-        "these", "them", "their", "those"
-    ]):
+    # Expressions referring to previous locations
+    location_references = [
+        "these",
+        "them",
+        "their",
+        "those",
+        "which have",
+        "which are",
+        "which of",
+        "what about",
+        "all of them",
+        "both locations",
+        "both of them",
+        "previous locations",
+        "same locations"
+    ]
+
+    # Detect whether user refers to previous locations
+    refers_to_previous = any(
+        phrase in text
+        for phrase in location_references
+    )
+
+    if refers_to_previous:
+
         entities["city"] = context["city"]
 
         entities["location_type"] = (
@@ -128,17 +149,21 @@ def resolve_context(message, memory):
             context["location_id"]
         )
 
-    # Reuse previous date when the user refers
-    # to the same date or asks a follow-up
+    # Reuse previously selected date
     if any(word in text for word in [
-        "same date", "that date", "that day"
+        "same date",
+        "that date",
+        "that day"
     ]):
+
         entities["shoot_date"] = context["shoot_date"]
 
-    # Reuse the previous location when referenced
+    # Reuse previously selected location
     if any(word in text for word in [
-        "same location", "that location"
+        "same location",
+        "that location"
     ]):
+
         entities["location_id"] = context["location_id"]
 
     return entities
