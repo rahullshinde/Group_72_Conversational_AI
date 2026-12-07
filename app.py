@@ -396,6 +396,16 @@ elif menu == "AI Chatbot":
 
         st.rerun()
 
+    # Display conversation memory for debugging
+    
+    with st.expander("🧠 View Conversation Memory"):
+    
+        st.json(
+            memory.memory_summary(
+                st.session_state.conversation_memory
+            )
+        )
+
     st.divider()
 
     # Display previous messages
