@@ -69,12 +69,8 @@ def update_memory(memory, entities, intent=None, result=None):
     # Preserve pending booking unless explicitly changed
     if "pending_booking" not in memory:
         memory["pending_booking"] = None
-        
-    memory["conversation_turns"] += 1
 
-    if "pending_booking" not in memory:
-        memory["pending_booking"] = None
-        
+    memory["conversation_turns"] += 1
     return memory
 
 
