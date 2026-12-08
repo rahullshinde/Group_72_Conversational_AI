@@ -88,3 +88,14 @@ The backend enforces date format, location existence, booking conflicts and perm
 ## Team and academic integrity
 
 See `CONTRIBUTIONS.md`. Each member must verify and document their actual code ownership, commits, technical challenge and demonstration segment. Disclose AI assistance in the report according to course rules. Do not fabricate test results, commits, individual contributions or demonstration evidence.
+
+
+## Phase I evidence and report
+
+- `Group_72_A1_PhaseI_Report_DRAFT.pdf` — draft technical report; review and complete identity/contribution fields before submission.
+- `docs/ARCHITECTURE.md` and `docs/architecture.png` — architecture explanation and diagram.
+- `docs/TEST_MATRIX.md` — observed manual test matrix.
+- `evidence/conversation_transcripts.txt` — observed conversation summaries.
+- `evidence/*.png` — screenshots from the Streamlit demonstrations.
+
+The report is a draft. The four-member contribution matrix, actual repository commit/tag, Microsoft Stream recording URL and any required institutional identifiers must be completed by the team. Confirm all facts, rerun automated tests on the final commit, and follow the assignment portal's current submission instructions.
