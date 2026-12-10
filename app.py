@@ -71,6 +71,30 @@ menu = st.sidebar.radio(
     ]
 )
 
+# =========================================
+# SAMPLE QUESTIONS IN SIDEBAR
+# =========================================
+
+st.sidebar.divider()
+
+st.sidebar.markdown("### 💬 Sample AI Questions")
+
+st.sidebar.markdown("""
+**Location Discovery**
+- Show me locations in Bangalore
+
+**Permit Checking**
+- Which locations have approved permits?
+
+**Restrictions**
+- What are the restrictions for L001?
+
+**Availability**
+- Is location L003 available on 25 January 2027?
+
+**Booking**
+- Book location L003 on 25 January 2027
+""")
 
 # =========================================
 # 5. HOME DASHBOARD
