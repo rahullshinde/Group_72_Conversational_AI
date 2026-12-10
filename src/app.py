@@ -5,10 +5,7 @@
 
 import streamlit as st
 import pandas as pd
-import src/database
-import src/backend
-import src/nlp_engine
-import src/memory
+from src import database, backend, nlp_engine, memory
 
 from datetime import date, timedelta
 
