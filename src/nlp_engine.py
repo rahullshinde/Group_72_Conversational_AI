@@ -4,10 +4,7 @@
 # Natural Language Understanding and Intent Recognition
 
 import re
-import database
-import backend
-import memory
-
+from src import database, backend, memory
 from datetime import datetime
 
 
