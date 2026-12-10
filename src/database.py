@@ -7,9 +7,10 @@ from pathlib import Path
 
 # Project directory
 BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
 
 # Database file location
-DB_PATH = BASE_DIR / "film_production.db"
+DB_PATH = PROJECT_ROOT / "film_production.db"
 
 # Sample location dataset
 CSV_PATH = BASE_DIR / "data" / "sample_locations.csv"
