@@ -174,7 +174,6 @@ Group_72_Conversational_AI/
 └── STREAM_LINK.txt
 ```
 
-Ensure this tree matches the files actually committed to GitHub. Remove or add entries if the final repository differs.
 
 ## 6. Prerequisites
 
@@ -381,19 +380,19 @@ The project is developed by the following Group 72 members:
 | Viswanatha Reddy M | 2025AA05375 |
 | Ashay Viju Gund | 2024AD05480 |
 
-**Module ownership and individual contributions:** The detailed allocation of modules, work performed, testing responsibilities, and demonstration responsibilities is maintained in [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md). Complete and verify that file with all four members before submission. This README does not assign technical work to individuals without a confirmed contribution record.
+**Module ownership and individual contributions:** The detailed allocation of modules, work performed, testing responsibilities, and demonstration responsibilities is maintained in [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md).
 
 ## 13. Project documentation and evidence
 
 | File or folder | Purpose |
 |---|---|
-| `report/` | Final Phase I report in DOCX format. |
+| `report/` | Final Phase I report in DOCX & PDF format. |
 | `docs/ARCHITECTURE.md` | Detailed architecture description. |
 | `docs/architecture.png` | Architecture flow diagram. |
 | `docs/TEST_MATRIX.md` | Manual test cases and observed results. |
 | `evidence/` | Streamlit screenshots and conversation transcripts. |
 | `CONTRIBUTIONS.md` | Team ownership and individual contribution record. |
-| `STREAM_LINK.txt` | Demonstration video link, once finalized. |
+| `STREAM_LINK.txt` | Demonstration video link. |
 
 ## 14. Future enhancements
 
@@ -407,19 +406,6 @@ Possible extensions beyond the current prototype include:
 - Expanding automated tests for backend validation, database operations, and end-to-end chatbot workflows.
 
 These are proposed enhancements, not functionality currently implemented.
-
-## 15. Pre-submission checklist
-
-- [ ] Confirm the repository structure shown in this README matches the final GitHub repository.
-- [ ] Install dependencies from `requirements.txt` in a clean environment.
-- [ ] Run the Streamlit application using the command in Section 8.
-- [ ] Run the automated test suite and retain the actual terminal output.
-- [ ] Verify the manual test matrix against the final application and screenshots.
-- [ ] Complete and verify each member's contribution in `CONTRIBUTIONS.md`.
-- [ ] Add the final demonstration video URL to `STREAM_LINK.txt`.
-- [ ] Confirm the deployed Streamlit link is accessible.
-- [ ] Ensure the report, screenshots, and test results correspond to the submitted code.
-- [ ] Disclose external or AI-assisted work in accordance with applicable course requirements.
 
 ---
 
