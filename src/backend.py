@@ -1,7 +1,7 @@
 
 # backend.py
 
-import database
+import src/database
 from datetime import datetime, date
 import uuid
 
