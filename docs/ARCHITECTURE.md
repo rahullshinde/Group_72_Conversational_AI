@@ -46,7 +46,7 @@ The diagram represents the logical request/response flow. The Streamlit applicat
 | Business logic | `src/backend.py` | Applies location, permit, restriction, date, availability, and booking rules. |
 | Database access and initialization | `src/database.py` | Creates/initializes SQLite records and provides database operations used by the application. |
 | Sample location data | `src/data/sample_locations.csv` | Provides demonstration location records used to initialize or populate the local database. |
-| Automated tests | `tests/` | Holds unit or integration tests. Test results must be based on actual execution in the target environment. |
+| Automated tests | `tests/` | Holds unit or integration tests. |
 
 ## 4. Main request flows
 
