@@ -1,7 +1,6 @@
 import unittest
 
-import memory
-import nlp_engine
+from src import memory, nlp_engine
 
 
 class IntentDetectionTests(unittest.TestCase):
